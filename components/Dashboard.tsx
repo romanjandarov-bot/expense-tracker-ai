@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useExpenses } from '@/hooks/useExpenses';
+import { useCloudExport } from '@/hooks/useCloudExport';
 import { Expense, ExpenseFilters as ExpenseFiltersType, ExpenseInput, ToastState } from '@/lib/types';
 import { DEFAULT_FILTERS } from '@/lib/constants';
 import { filterExpenses, monthlyTotals, sortExpenses, todayISO, totalsByCategory } from '@/lib/utils';
@@ -17,12 +18,14 @@ import ConfirmDialog from './ConfirmDialog';
 import Toast from './Toast';
 import CategoryPieChart from './charts/CategoryPieChart';
 import MonthlyTrendChart from './charts/MonthlyTrendChart';
+import ExportCenter from './cloud/ExportCenter';
 import { WalletIcon } from './Icons';
 
 const TREND_MONTHS = 6;
 
 export default function Dashboard() {
   const { expenses, isLoaded, addExpense, updateExpense, deleteExpense, loadSampleData } = useExpenses();
+  const cloud = useCloudExport(expenses);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -112,7 +115,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen">
-      <Header onAdd={openAddForm} />
+      <Header onAdd={openAddForm} onOpenExport={cloud.open} connectedServiceCount={cloud.connectedCount} />
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <SummaryCards expenses={expenses} />
@@ -162,6 +165,12 @@ export default function Dashboard() {
         danger
         onConfirm={confirmDelete}
         onCancel={cancelDelete}
+      />
+
+      <ExportCenter
+        cloud={cloud}
+        totalExpenseCount={expenses.length}
+        onNotify={(message, type) => showToast(message, type)}
       />
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
